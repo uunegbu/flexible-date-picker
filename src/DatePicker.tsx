@@ -61,6 +61,7 @@ export function DatePicker({
   const dialogId = `${id ?? generatedId}-dialog`;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
+  const restoreFocusOnCloseRef = useRef(false);
 
   useEffect(() => {
     if (selected) {
@@ -77,7 +78,8 @@ export function DatePicker({
       firstControl?.focus();
     } else if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      triggerRef.current?.focus();
+      if (restoreFocusOnCloseRef.current) triggerRef.current?.focus();
+      restoreFocusOnCloseRef.current = false;
     }
   }, [open]);
 
@@ -89,6 +91,7 @@ export function DatePicker({
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        restoreFocusOnCloseRef.current = true;
         setOpen(false);
       }
     };
@@ -110,6 +113,7 @@ export function DatePicker({
     if (!isControlled) setInternalValue(next);
     setPrecision(next.precision);
     onChange?.(next);
+    restoreFocusOnCloseRef.current = true;
     setOpen(false);
   };
 
@@ -143,7 +147,10 @@ export function DatePicker({
   };
 
   const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") setOpen(false);
+    if (event.key === "Escape") {
+      restoreFocusOnCloseRef.current = true;
+      setOpen(false);
+    }
   };
 
   // Yearless dates use leap year 2000 as a neutral calendar anchor, so 29 February remains selectable.
