@@ -1,29 +1,151 @@
 # Flexible Date Picker
 
-An open-source date selection library for complete and partial dates.
+A React + TypeScript date picker for **complete and partial dates**. Choose exactly how much date information your users need to provide.
 
-Flexible Date Picker will support selections such as:
+Unlike conventional date pickers, this library does not require every selection to contain a day, month, and year. It preserves the precision the user selected and never silently fills missing fields.
 
-- Day, month, and year (15 June 2026)
-- Month and year (June 2026)
-- Day and month (15 June)
-- Month only (June)
-- Year only (2026)
+## Supported precision
 
-The library preserves the precision the user selected. Missing date parts are never silently inferred.
+| Precision | Example | Value |
+| --- | --- | --- |
+| Day, month, year | 15 June 2026 | `{ precision: "day-month-year", day: 15, month: 6, year: 2026 }` |
+| Month and year | June 2026 | `{ precision: "month-year", month: 6, year: 2026 }` |
+| Day and month | 15 June | `{ precision: "day-month", day: 15, month: 6 }` |
+| Month only | June | `{ precision: "month", month: 6 }` |
+| Year only | 2026 | `{ precision: "year", year: 2026 }` |
+
+Month values are 1-based (January = 1). The value is a discriminated union, not a JavaScript `Date`, so omitted fields stay omitted.
+
+## Install
+
+```bash
+npm install flexible-date-picker
+```
+
+React 18 or later is required.
+
+## Quick start
+
+```tsx
+import { useState } from "react";
+import { DatePicker, type FlexibleDate } from "flexible-date-picker";
+import "flexible-date-picker/style.css";
+
+export function Example() {
+  const [date, setDate] = useState<FlexibleDate | null>(null);
+
+  return (
+    <DatePicker
+      value={date}
+      onChange={setDate}
+      mode="user-selectable"
+      allowedPrecisions={[
+        "day-month-year",
+        "month-year",
+        "day-month",
+        "month",
+        "year"
+      ]}
+    />
+  );
+}
+```
+
+## Developer-controlled precision
+
+Set `mode="fixed"` and choose one `initialPrecision` when users should not switch formats:
+
+```tsx
+<DatePicker
+  mode="fixed"
+  initialPrecision="month-year"
+  onChange={(value) => console.log(value)}
+/>
+```
+
+Limit which formats users can choose:
+
+```tsx
+<DatePicker
+  mode="user-selectable"
+  initialPrecision="month-year"
+  allowedPrecisions={["month-year", "month", "year"]}
+  onChange={setDate}
+/>
+```
+
+## API
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `FlexibleDate \| null` | uncontrolled | Controlled value |
+| `defaultValue` | `FlexibleDate \| null` | `null` | Initial uncontrolled value |
+| `onChange` | `(value: FlexibleDate \| null) => void` | — | Called after selection or clear |
+| `mode` | `"fixed" \| "user-selectable"` | `"user-selectable"` | Whether users can change precision |
+| `initialPrecision` | `DatePrecision` | `"day-month-year"` | Initial selection format |
+| `allowedPrecisions` | `DatePrecision[]` | all | Formats available to the user |
+| `minYear` / `maxYear` | `number` | 1900 / 2100 | Inclusive year range. Both must be integers from 1 to 9999, with `minYear <= maxYear`. |
+| `locale` | `string` | `"en-US"` | Locale for month and weekday names |
+| `weekStartsOn` | `0 \| 1 \| ... \| 6` | `0` | First day of week (Sunday = 0) |
+| `placeholder` | `string` | `"Select a date"` | Empty input text |
+| `disabled` | `boolean` | `false` | Disable the picker |
+| `clearable` | `boolean` | `true` | Show a clear control |
+| `name` | `string` | — | Form field name; submits the structured value as JSON |
+| `className` | `string` | — | Root class name |
+
+## Working with values
+
+Use `formatFlexibleDate` to display a selected value and `isValidFlexibleDate` to validate values received from external sources.
+
+```ts
+import {
+  formatFlexibleDate,
+  isValidFlexibleDate,
+  type FlexibleDate
+} from "flexible-date-picker";
+
+const birthday: FlexibleDate = {
+  precision: "day-month",
+  day: 15,
+  month: 6
+};
+
+formatFlexibleDate(birthday); // "15 June"
+isValidFlexibleDate(birthday); // true
+```
+
+A yearless 29 February is valid as a recurring calendar date. The calendar uses leap year 2000 as its neutral display anchor for day/month selections. Calendar calculations also handle years 1–99 without JavaScript date-constructor year coercion. The dialog moves focus into the picker when opened and restores focus to its trigger when closed with Escape or after a selection.
+
+## Theming
+
+Override CSS custom properties on the picker or a parent element:
+
+```css
+.my-date-field {
+  --fdp-accent: #6d28d9;
+  --fdp-accent-contrast: #ffffff;
+  --fdp-border: #d8dee8;
+  --fdp-background: #ffffff;
+  --fdp-surface: #ffffff;
+  --fdp-text: #172033;
+  --fdp-muted: #788397;
+  --fdp-hover: #f1f5f9;
+}
+```
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
 
 ## Project status
 
-Early development. The first implementation is being prepared on a dedicated feature branch.
-
-## Planned stack
-
-- TypeScript
-- React component package
-- Accessible calendar interactions
-- CSS custom properties for theming
-- Vitest and Testing Library
+Early development (0.1.0). The initial implementation focuses on single-value selection and the five precision formats above. Range selection, richer keyboard navigation, accessibility audits, and framework adapters are planned follow-up work.
 
 ## License
 
-MIT (to be added with the initial implementation).
+MIT. See [LICENSE](./LICENSE).
