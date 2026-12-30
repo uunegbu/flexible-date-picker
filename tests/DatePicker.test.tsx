@@ -68,7 +68,25 @@ describe("DatePicker", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("applies the configured year bounds to month/year selections", () => {
+    const onChange = vi.fn();
+    render(<DatePicker mode="fixed" initialPrecision="month-year" minYear={2020} maxYear={2022} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
+    fireEvent.click(screen.getByRole("button", { name: "June" }));
+    expect(onChange).toHaveBeenCalledWith({ precision: "month-year", month: 6, year: 2022 });
+  });
+
   it("rejects invalid year ranges", () => {
     expect(() => render(<DatePicker minYear={2100} maxYear={1900} />)).toThrow(RangeError);
+  });
+
+  it("uses distinct dialog ids when multiple pickers are rendered", () => {
+    render(<><DatePicker /><DatePicker /></>);
+    const triggers = screen.getAllByRole("button", { name: "Choose date" });
+    fireEvent.click(triggers[0]);
+    fireEvent.click(triggers[1]);
+    const dialogs = screen.getAllByRole("dialog", { name: "Date selection" });
+    expect(dialogs).toHaveLength(2);
+    expect(dialogs[0].id).not.toBe(dialogs[1].id);
   });
 });
