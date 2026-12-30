@@ -46,7 +46,7 @@ export function DatePicker({
   const [precision, setPrecision] = useState<DatePrecision>(precisionOf(selected, fallbackPrecision));
   const today = new Date();
   const [visibleMonth, setVisibleMonth] = useState(selected && "month" in selected ? selected.month : today.getMonth() + 1);
-  const [visibleYear, setVisibleYear] = useState(selected && "year" in selected ? selected.year : today.getFullYear());
+  const [visibleYear, setVisibleYear] = useState(selected && "year" in selected ? selected.year : Math.min(maxYear, Math.max(minYear, today.getFullYear())));
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -166,14 +166,14 @@ export function DatePicker({
           {showDayGrid && (
             <>
               <div className="fdp-weekdays">{weekdays.map((day, index) => <span key={index}>{day}</span>)}</div>
-              <div className="fdp-days" role="grid" aria-label={`${months[visibleMonth - 1]} calendar`}>
+              <div className="fdp-days" role="group" aria-label={`${months[visibleMonth - 1]} calendar`}>
                 {Array.from({ length: firstOffset }, (_, index) => <span key={`empty-${index}`} className="fdp-day-empty" />)}
                 {Array.from({ length: dayCount }, (_, index) => {
                   const day = index + 1;
                   const active = selected && "day" in selected && selected.day === day && selected.month === visibleMonth &&
                     (selected.precision === "day-month" || ("year" in selected && selected.year === visibleYear));
                   return (
-                    <button key={day} type="button" role="gridcell" aria-selected={Boolean(active)} className={active ? "fdp-day fdp-day-active" : "fdp-day"} onClick={() => chooseDay(day)}>{day}</button>
+                    <button key={day} type="button" aria-pressed={Boolean(active)} className={active ? "fdp-day fdp-day-active" : "fdp-day"} onClick={() => chooseDay(day)}>{day}</button>
                   );
                 })}
               </div>
