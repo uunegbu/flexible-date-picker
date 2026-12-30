@@ -10,7 +10,7 @@ describe("DatePicker", () => {
     render(<DatePicker onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Date precision" }), { target: { value: "month" } });
-    fireEvent.click(screen.getByRole("button", { name: "Jun" }));
+    fireEvent.click(screen.getByRole("button", { name: "June" }));
 
     expect(onChange).toHaveBeenCalledWith({ precision: "month", month: 6 });
   });
@@ -31,7 +31,7 @@ describe("DatePicker", () => {
     render(<DatePicker mode="fixed" initialPrecision="month-year" onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
     expect(screen.queryByRole("combobox", { name: "Date precision" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Jun" }));
+    fireEvent.click(screen.getByRole("button", { name: "June" }));
     expect(onChange).toHaveBeenCalledWith({ precision: "month-year", month: 6, year: new Date().getFullYear() });
   });
 
@@ -45,8 +45,30 @@ describe("DatePicker", () => {
     for (let index = 0; index < stepsBackToFebruary; index += 1) {
       fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     }
-    expect(screen.getByRole("button", { name: "29", exact: true })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "29", exact: true }));
+    expect(screen.getByRole("button", { name: /February 29/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /February 29/ }));
     expect(onChange).toHaveBeenCalledWith({ precision: "day-month", day: 29, month: 2 });
+  });
+
+  it("supports controlled values and clear callbacks", () => {
+    const onChange = vi.fn();
+    render(<DatePicker value={{ precision: "month", month: 6 }} onChange={onChange} />);
+    expect(screen.getByText("June")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear date" }));
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it("moves focus into the dialog and restores it after Escape", () => {
+    render(<DatePicker />);
+    const trigger = screen.getByRole("button", { name: "Choose date" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Date selection" })).toBeTruthy();
+    expect(document.activeElement).not.toBe(trigger);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("rejects invalid year ranges", () => {
+    expect(() => render(<DatePicker minYear={2100} maxYear={1900} />)).toThrow(RangeError);
   });
 });
