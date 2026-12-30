@@ -42,7 +42,8 @@ export function DatePicker({
   const [internalValue, setInternalValue] = useState<FlexibleDate | null>(defaultValue);
   const selected = isControlled ? value ?? null : internalValue;
   const safePrecisions = allowedPrecisions.length ? allowedPrecisions : [initialPrecision];
-  const [precision, setPrecision] = useState<DatePrecision>(precisionOf(selected, initialPrecision));
+  const fallbackPrecision = safePrecisions.includes(initialPrecision) ? initialPrecision : safePrecisions[0];
+  const [precision, setPrecision] = useState<DatePrecision>(precisionOf(selected, fallbackPrecision));
   const today = new Date();
   const [visibleMonth, setVisibleMonth] = useState(selected && "month" in selected ? selected.month : today.getMonth() + 1);
   const [visibleYear, setVisibleYear] = useState(selected && "year" in selected ? selected.year : today.getFullYear());
@@ -91,11 +92,15 @@ export function DatePicker({
   };
 
   const changePrecision = (next: DatePrecision) => {
+    if (!safePrecisions.includes(next)) return;
     setPrecision(next);
-    // Changing precision is a view change only. A value is emitted only after the user completes a selection.
   };
 
   const moveMonth = (delta: number) => {
+    if (precision === "day-month") {
+      setVisibleMonth((current) => ((current - 1 + delta + 12) % 12) + 1);
+      return;
+    }
     const next = new Date(Date.UTC(visibleYear, visibleMonth - 1 + delta, 1));
     const year = next.getUTCFullYear();
     if (year >= minYear && year <= maxYear) {
@@ -113,8 +118,10 @@ export function DatePicker({
     if (event.key === "Escape") setOpen(false);
   };
 
-  const firstOffset = getFirstWeekday(visibleMonth, visibleYear, weekStartsOn);
-  const dayCount = getDaysInMonth(visibleMonth, visibleYear);
+  // Yearless dates use leap year 2000 as a neutral calendar anchor, so 29 February remains selectable.
+  const calendarYear = precision === "day-month" ? 2000 : visibleYear;
+  const firstOffset = getFirstWeekday(visibleMonth, calendarYear, weekStartsOn);
+  const dayCount = getDaysInMonth(visibleMonth, calendarYear);
   const showDayGrid = precision === "day-month-year" || precision === "day-month";
   const selectedText = selected ? formatFlexibleDate(selected, locale) : "";
 
@@ -191,12 +198,13 @@ export function DatePicker({
             </div>
           )}
 
-          {(precision === "day-month-year" || precision === "day-month") && (
+          {(precision === "day-month-year" || precision === "month-year") && (
             <div className="fdp-footer">
-              <span>{precision === "day-month" ? "Year not required" : "Choose a day"}</span>
-              {precision === "day-month-year" && <label className="fdp-year-select">Year <select aria-label="Calendar year" value={visibleYear} onChange={(event) => setVisibleYear(Number(event.target.value))}>{years.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>}
+              <span>{precision === "month-year" ? "Choose a month" : "Choose a day"}</span>
+              <label className="fdp-year-select">Year <select aria-label="Calendar year" value={visibleYear} onChange={(event) => setVisibleYear(Number(event.target.value))}>{years.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
             </div>
           )}
+          {precision === "day-month" && <div className="fdp-footer"><span>Year not required</span></div>}
         </section>
       )}
     </div>
