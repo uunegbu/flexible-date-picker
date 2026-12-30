@@ -1,17 +1,16 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { resolve } from "node:path";
 
 export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
-    setupFiles: [],
     clearMocks: true
   },
   build: {
+    emptyOutDir: false,
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
+      entry: "src/index.ts",
       name: "FlexibleDatePicker",
       formats: ["es", "cjs"],
       fileName: (format) => format === "es" ? "index.js" : "index.cjs"
