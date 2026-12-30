@@ -16,15 +16,35 @@ Unlike conventional date pickers, this library does not require every selection 
 
 Month values are 1-based (January = 1). The value is a discriminated union, not a JavaScript `Date`, so omitted fields stay omitted.
 
-## Install
+## Installation
+
+### Option 1: Install directly from GitHub (available now)
+
+The package has **not been published to npm yet**. Until it is published, install the current version directly from the GitHub repository:
+
+```bash
+npm install git+https://github.com/uunegbu/flexible-date-picker.git#main
+```
+
+This repository install runs the package's `prepare` script to build the library before it is added to your app. The app must have React 18 or later installed.
+
+To install from a specific commit instead of tracking the latest `main` branch, replace `main` with the commit SHA:
+
+```bash
+npm install git+https://github.com/uunegbu/flexible-date-picker.git#<commit-sha>
+```
+
+### Option 2: Install from npm (after publication)
+
+Once the package is published, install it using:
 
 ```bash
 npm install flexible-date-picker
 ```
 
-React 18 or later is required.
-
 ## Quick start
+
+Import the component and its stylesheet:
 
 ```tsx
 import { useState } from "react";
