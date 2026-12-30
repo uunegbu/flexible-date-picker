@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DatePicker } from "../src/DatePicker";
+
+afterEach(cleanup);
 
 describe("DatePicker", () => {
   it("lets the user choose a month without a day or year", () => {
@@ -15,12 +17,13 @@ describe("DatePicker", () => {
 
   it("lets the user choose a year on its own", () => {
     const onChange = vi.fn();
+    const year = new Date().getFullYear();
     render(<DatePicker onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Date precision" }), { target: { value: "year" } });
-    fireEvent.click(screen.getByRole("button", { name: "2026" }));
+    fireEvent.click(screen.getByRole("button", { name: String(year) }));
 
-    expect(onChange).toHaveBeenCalledWith({ precision: "year", year: 2026 });
+    expect(onChange).toHaveBeenCalledWith({ precision: "year", year });
   });
 
   it("allows developers to lock the picker to month and year", () => {
@@ -30,5 +33,18 @@ describe("DatePicker", () => {
     expect(screen.queryByRole("combobox", { name: "Date precision" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Jun" }));
     expect(onChange).toHaveBeenCalledWith({ precision: "month-year", month: 6, year: new Date().getFullYear() });
+  });
+
+  it("keeps 29 February available for yearless day/month selections", () => {
+    const onChange = vi.fn();
+    render(<DatePicker onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Date precision" }), { target: { value: "day-month" } });
+    for (let index = 0; index < 10; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+    }
+    expect(screen.getByRole("button", { name: "29", exact: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "29", exact: true }));
+    expect(onChange).toHaveBeenCalledWith({ precision: "day-month", day: 29, month: 2 });
   });
 });
