@@ -4,8 +4,35 @@
   "description": "A React date picker for complete and partial dates, with explicit date precision.",
   "type": "module",
   "license": "MIT",
-  "sideEffects": ["**/*.css"],
-  "files": ["dist", "README.md", "LICENSE"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uunegbu/flexible-date-picker.git"
+  },
+  "homepage": "https://github.com/uunegbu/flexible-date-picker#readme",
+  "bugs": {
+    "url": "https://github.com/uunegbu/flexible-date-picker/issues"
+  },
+  "keywords": [
+    "react",
+    "date-picker",
+    "partial-date",
+    "typescript",
+    "calendar",
+    "month-picker",
+    "year-picker",
+    "date-input"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
