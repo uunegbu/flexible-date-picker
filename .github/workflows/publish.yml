@@ -28,4 +28,6 @@ jobs:
           npm test
           npm run build
       - name: Publish with provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --provenance --access public
