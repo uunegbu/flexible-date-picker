@@ -84,7 +84,7 @@ Limit which formats users can choose:
 | `mode` | `"fixed" \| "user-selectable"` | `"user-selectable"` | Whether users can change precision |
 | `initialPrecision` | `DatePrecision` | `"day-month-year"` | Initial selection format |
 | `allowedPrecisions` | `DatePrecision[]` | all | Formats available to the user |
-| `minYear` / `maxYear` | `number` | 1900 / 2100 | Available year range |
+| `minYear` / `maxYear` | `number` | 1900 / 2100 | Inclusive year range. Both must be integers from 1 to 9999, with `minYear <= maxYear`. |
 | `locale` | `string` | `"en-US"` | Locale for month and weekday names |
 | `weekStartsOn` | `0 \| 1 \| ... \| 6` | `0` | First day of week (Sunday = 0) |
 | `placeholder` | `string` | `"Select a date"` | Empty input text |
@@ -114,7 +114,7 @@ formatFlexibleDate(birthday); // "15 June"
 isValidFlexibleDate(birthday); // true
 ```
 
-A yearless 29 February is valid as a recurring calendar date. The calendar uses leap year 2000 as its neutral display anchor for day/month selections.
+A yearless 29 February is valid as a recurring calendar date. The calendar uses leap year 2000 as its neutral display anchor for day/month selections. Calendar calculations also handle years 1–99 without JavaScript date-constructor year coercion. The dialog moves focus into the picker when opened and restores focus to its trigger when closed with Escape or after a selection.
 
 ## Theming
 
