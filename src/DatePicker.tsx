@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { formatFlexibleDate, getDaysInMonth, getFirstWeekday, isValidFlexibleDate, precisionLabel } from "./date-utils";
+import { createUTCDate, formatCalendarDay, formatFlexibleDate, getDaysInMonth, getFirstWeekday, isValidFlexibleDate, precisionLabel } from "./date-utils";
 import { DATE_PRECISIONS } from "./types";
 import type { DatePickerProps, DatePrecision, FlexibleDate } from "./types";
 import "./style.css";
 
 const MONTH_NAMES = (locale: string) => Array.from({ length: 12 }, (_, i) =>
-  new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2000, i, 1)))
+  new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(createUTCDate(2000, i))
 );
 const WEEKDAY_NAMES = (locale: string, weekStartsOn: number) => {
   const names = Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + i)))
+    new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(createUTCDate(2023, 0, i + 1))
   );
   return [...names.slice(weekStartsOn), ...names.slice(0, weekStartsOn)];
 };
@@ -38,6 +38,14 @@ export function DatePicker({
   name,
   "aria-label": ariaLabel = "Choose date"
 }: DatePickerProps) {
+  if (!Number.isInteger(minYear) || !Number.isInteger(maxYear) ||
+      minYear < 1 || maxYear > 9999 || minYear > maxYear) {
+    throw new RangeError("DatePicker requires minYear and maxYear to be integers between 1 and 9999, with minYear <= maxYear.");
+  }
+  if (!Number.isInteger(weekStartsOn) || weekStartsOn < 0 || weekStartsOn > 6) {
+    throw new RangeError("DatePicker weekStartsOn must be an integer between 0 and 6.");
+  }
+
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState<FlexibleDate | null>(defaultValue);
   const selected = isControlled ? value ?? null : internalValue;
@@ -49,6 +57,8 @@ export function DatePicker({
   const [visibleYear, setVisibleYear] = useState(selected && "year" in selected ? selected.year : Math.min(maxYear, Math.max(minYear, today.getFullYear())));
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     if (selected) {
@@ -59,12 +69,26 @@ export function DatePicker({
   }, [selected]);
 
   useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      const firstControl = rootRef.current?.querySelector<HTMLElement>(".fdp-popover button, .fdp-popover select");
+      firstControl?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -80,6 +104,7 @@ export function DatePicker({
 
   const commit = (next: FlexibleDate) => {
     if (!isValidFlexibleDate(next)) return;
+    if ("year" in next && (next.year < minYear || next.year > maxYear)) return;
     if (!isControlled) setInternalValue(next);
     setPrecision(next.precision);
     onChange?.(next);
@@ -101,11 +126,12 @@ export function DatePicker({
       setVisibleMonth((current) => ((current - 1 + delta + 12) % 12) + 1);
       return;
     }
-    const next = new Date(Date.UTC(visibleYear, visibleMonth - 1 + delta, 1));
-    const year = next.getUTCFullYear();
-    if (year >= minYear && year <= maxYear) {
-      setVisibleMonth(next.getUTCMonth() + 1);
-      setVisibleYear(year);
+    const totalMonths = visibleYear * 12 + visibleMonth - 1 + delta;
+    const nextYear = Math.floor(totalMonths / 12);
+    const nextMonth = totalMonths - nextYear * 12 + 1;
+    if (nextYear >= minYear && nextYear <= maxYear) {
+      setVisibleMonth(nextMonth);
+      setVisibleYear(nextYear);
     }
   };
 
@@ -129,12 +155,14 @@ export function DatePicker({
     <div className={`fdp-root ${className}`} ref={rootRef}>
       <div className="fdp-control">
         <button
+          ref={triggerRef}
           id={id}
           type="button"
           className="fdp-trigger"
           aria-label={ariaLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
+          aria-controls={open ? `${id ?? "fdp"}-dialog` : undefined}
           disabled={disabled}
           onClick={() => setOpen((current) => !current)}
         >
@@ -145,7 +173,7 @@ export function DatePicker({
       </div>
       {name && <input type="hidden" name={name} value={selected ? JSON.stringify(selected) : ""} />}
       {open && (
-        <section className="fdp-popover" role="dialog" aria-label="Date selection" onKeyDown={handleGridKeyDown}>
+        <section id={`${id ?? "fdp"}-dialog`} className="fdp-popover" role="dialog" aria-modal="false" aria-label="Date selection" onKeyDown={handleGridKeyDown}>
           {mode === "user-selectable" && safePrecisions.length > 1 && (
             <label className="fdp-precision-label">
               <span>Selection type</span>
@@ -165,15 +193,15 @@ export function DatePicker({
 
           {showDayGrid && (
             <>
-              <div className="fdp-weekdays">{weekdays.map((day, index) => <span key={index}>{day}</span>)}</div>
+              <div className="fdp-weekdays" aria-hidden="true">{weekdays.map((day, index) => <span key={index}>{day}</span>)}</div>
               <div className="fdp-days" role="group" aria-label={`${months[visibleMonth - 1]} calendar`}>
-                {Array.from({ length: firstOffset }, (_, index) => <span key={`empty-${index}`} className="fdp-day-empty" />)}
+                {Array.from({ length: firstOffset }, (_, index) => <span key={`empty-${index}`} className="fdp-day-empty" aria-hidden="true" />)}
                 {Array.from({ length: dayCount }, (_, index) => {
                   const day = index + 1;
                   const active = selected && "day" in selected && selected.day === day && selected.month === visibleMonth &&
                     (selected.precision === "day-month" || ("year" in selected && selected.year === visibleYear));
                   return (
-                    <button key={day} type="button" aria-pressed={Boolean(active)} className={active ? "fdp-day fdp-day-active" : "fdp-day"} onClick={() => chooseDay(day)}>{day}</button>
+                    <button key={day} type="button" aria-label={formatCalendarDay(day, visibleMonth, calendarYear, locale)} aria-pressed={Boolean(active)} className={active ? "fdp-day fdp-day-active" : "fdp-day"} onClick={() => chooseDay(day)}>{day}</button>
                   );
                 })}
               </div>
@@ -182,19 +210,19 @@ export function DatePicker({
 
           {precision === "month-year" && (
             <div className="fdp-month-grid">
-              {months.map((month, index) => <button type="button" key={month} className={visibleMonth === index + 1 ? "fdp-option fdp-option-active" : "fdp-option"} onClick={() => commit({ precision, month: index + 1, year: visibleYear })}>{month.slice(0, 3)}</button>)}
+              {months.map((month, index) => <button type="button" key={month} aria-label={month} aria-pressed={visibleMonth === index + 1} className={visibleMonth === index + 1 ? "fdp-option fdp-option-active" : "fdp-option"} onClick={() => commit({ precision, month: index + 1, year: visibleYear })}>{month.slice(0, 3)}</button>)}
             </div>
           )}
 
           {precision === "month" && (
             <div className="fdp-month-grid">
-              {months.map((month, index) => <button type="button" key={month} className={selected?.precision === "month" && selected.month === index + 1 ? "fdp-option fdp-option-active" : "fdp-option"} onClick={() => commit({ precision, month: index + 1 })}>{month.slice(0, 3)}</button>)}
+              {months.map((month, index) => <button type="button" key={month} aria-label={month} aria-pressed={selected?.precision === "month" && selected.month === index + 1} className={selected?.precision === "month" && selected.month === index + 1 ? "fdp-option fdp-option-active" : "fdp-option"} onClick={() => commit({ precision, month: index + 1 })}>{month.slice(0, 3)}</button>)}
             </div>
           )}
 
           {precision === "year" && (
             <div className="fdp-year-grid">
-              {years.map((year) => <button type="button" key={year} className={selected?.precision === "year" && selected.year === year ? "fdp-option fdp-option-active" : "fdp-option"} onClick={() => commit({ precision, year })}>{year}</button>)}
+              {years.map((year) => <button type="button" key={year} aria-pressed={selected?.precision === "year" && selected.year === year} className={selected?.precision === "year" && selected.year === year ? "fdp-option fdp-option-active" : "fdp-option"} onClick={() => commit({ precision, year })}>{year}</button>)}
             </div>
           )}
 
