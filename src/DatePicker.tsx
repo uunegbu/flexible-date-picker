@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { createUTCDate, formatCalendarDay, formatFlexibleDate, getDaysInMonth, getFirstWeekday, isValidFlexibleDate, precisionLabel } from "./date-utils";
 import { DATE_PRECISIONS } from "./types";
@@ -57,6 +57,8 @@ export function DatePicker({
   const [visibleYear, setVisibleYear] = useState(selected && "year" in selected ? selected.year : Math.min(maxYear, Math.max(minYear, today.getFullYear())));
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const generatedId = useId();
+  const dialogId = `${id ?? generatedId}-dialog`;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
@@ -64,7 +66,7 @@ export function DatePicker({
     if (selected) {
       setPrecision(selected.precision);
       if ("month" in selected) setVisibleMonth(selected.month);
-      if ("year" in selected) setVisibleYear(selected.year);
+      if ("year" in selected) setVisibleYear(Math.min(maxYear, Math.max(minYear, selected.year)));
     }
   }, [selected]);
 
@@ -162,7 +164,7 @@ export function DatePicker({
           aria-label={ariaLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-controls={open ? `${id ?? "fdp"}-dialog` : undefined}
+          aria-controls={open ? dialogId : undefined}
           disabled={disabled}
           onClick={() => setOpen((current) => !current)}
         >
@@ -173,7 +175,7 @@ export function DatePicker({
       </div>
       {name && <input type="hidden" name={name} value={selected ? JSON.stringify(selected) : ""} />}
       {open && (
-        <section id={`${id ?? "fdp"}-dialog`} className="fdp-popover" role="dialog" aria-modal="false" aria-label="Date selection" onKeyDown={handleGridKeyDown}>
+        <section id={dialogId} className="fdp-popover" role="dialog" aria-modal="false" aria-label="Date selection" onKeyDown={handleGridKeyDown}>
           {mode === "user-selectable" && safePrecisions.length > 1 && (
             <label className="fdp-precision-label">
               <span>Selection type</span>
@@ -183,7 +185,7 @@ export function DatePicker({
             </label>
           )}
 
-          {(precision === "day-month-year" || precision === "day-month" || precision === "month-year") && (
+          {(precision === "day-month-year" || precision === "day-month") && (
             <div className="fdp-calendar-heading">
               <button type="button" className="fdp-nav" aria-label="Previous month" onClick={() => moveMonth(-1)}>‹</button>
               <strong>{months[visibleMonth - 1]}{precision !== "day-month" ? ` ${visibleYear}` : ""}</strong>
