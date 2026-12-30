@@ -40,7 +40,9 @@ describe("DatePicker", () => {
     render(<DatePicker onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Choose date" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Date precision" }), { target: { value: "day-month" } });
-    for (let index = 0; index < 10; index += 1) {
+    const currentMonth = new Date().getMonth() + 1;
+    const stepsBackToFebruary = (currentMonth - 2 + 12) % 12;
+    for (let index = 0; index < stepsBackToFebruary; index += 1) {
       fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     }
     expect(screen.getByRole("button", { name: "29", exact: true })).toBeTruthy();
