@@ -1,9 +1,26 @@
 import type { DatePrecision, FlexibleDate } from "./types";
 
-export const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
+const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 export function isLeapYear(year: number): boolean {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return Number.isInteger(year) && year >= 1 && year <= 9999 &&
+    year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+/** Create a UTC date without JavaScript's special handling of years 0 through 99. */
+export function createUTCDate(year: number, monthIndex: number, day = 1): Date {
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date;
+}
+
+/** Return the number of days in a 1-based month. Invalid month values return 0. */
+export function getDaysInMonth(month: number, year: number): number {
+  if (!Number.isInteger(month) || month < 1 || month > 12 ||
+      !Number.isInteger(year) || year < 1 || year > 9999) return 0;
+  if (month === 2 && isLeapYear(year)) return 29;
+  return DAYS_PER_MONTH[month - 1];
 }
 
 /** Validate a partial date without inventing missing fields. Yearless dates use leap year 2000. */
@@ -25,17 +42,14 @@ export function isValidFlexibleDate(value: FlexibleDate): boolean {
   const year = value.precision === "day-month-year" ? value.year : 2000;
   if (!Number.isInteger(year) || year < 1 || year > 9999) return false;
 
-  const daysInMonth = new Date(Date.UTC(year, value.month, 0)).getUTCDate();
-  return value.day <= daysInMonth;
+  return value.day <= getDaysInMonth(value.month, year);
 }
 
 export function formatFlexibleDate(value: FlexibleDate, locale = "en-US"): string {
-  const monthName = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
   if (value.precision === "year") return String(value.year);
 
-  // UTC dates are used only as formatting anchors. The returned value retains its original precision.
-  const monthAnchor = new Date(Date.UTC(2000, value.month - 1, 1));
-  const month = monthName.format(monthAnchor);
+  const monthAnchor = createUTCDate(2000, value.month - 1);
+  const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(monthAnchor);
 
   switch (value.precision) {
     case "month": return month;
@@ -45,13 +59,17 @@ export function formatFlexibleDate(value: FlexibleDate, locale = "en-US"): strin
   }
 }
 
-export function getDaysInMonth(month: number, year: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+export function getFirstWeekday(month: number, year: number, weekStartsOn: number): number {
+  if (!Number.isInteger(month) || month < 1 || month > 12 ||
+      !Number.isInteger(year) || year < 1 || year > 9999 ||
+      !Number.isInteger(weekStartsOn) || weekStartsOn < 0 || weekStartsOn > 6) return 0;
+  const weekday = createUTCDate(year, month - 1, 1).getUTCDay();
+  return (weekday - weekStartsOn + 7) % 7;
 }
 
-export function getFirstWeekday(month: number, year: number, weekStartsOn: number): number {
-  const weekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-  return (weekday - weekStartsOn + 7) % 7;
+export function formatCalendarDay(day: number, month: number, year: number, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" })
+    .format(createUTCDate(year, month - 1, day));
 }
 
 export function precisionLabel(precision: DatePrecision): string {
