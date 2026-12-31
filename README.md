@@ -39,7 +39,7 @@ npm install git+https://github.com/uunegbu/flexible-date-picker.git#<commit-sha>
 Once the package is published, install it using:
 
 ```bash
-npm install flexible-date-picker
+npm install @uunegbu/flexible-date-picker
 ```
 
 ## Quick start
@@ -48,8 +48,8 @@ Import the component and its stylesheet:
 
 ```tsx
 import { useState } from "react";
-import { DatePicker, type FlexibleDate } from "flexible-date-picker";
-import "flexible-date-picker/style.css";
+import { DatePicker, type FlexibleDate } from "@uunegbu/flexible-date-picker";
+import "@uunegbu/flexible-date-picker/style.css";
 
 export function Example() {
   const [date, setDate] = useState<FlexibleDate | null>(null);
@@ -122,7 +122,7 @@ import {
   formatFlexibleDate,
   isValidFlexibleDate,
   type FlexibleDate
-} from "flexible-date-picker";
+} from "@uunegbu/flexible-date-picker";
 
 const birthday: FlexibleDate = {
   precision: "day-month",
