@@ -1,6 +1,6 @@
 {
-  "name": "@uunegbu/flexible-date-picker",
-  "version": "0.1.0",
+  "name": "@uzochukwuunegbu/flexible-date-picker",
+  "version": "0.1.1",
   "description": "A React date picker for complete and partial dates, with explicit date precision.",
   "type": "module",
   "license": "MIT",
